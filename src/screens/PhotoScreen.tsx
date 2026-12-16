@@ -1,6 +1,6 @@
 import { Canvas, ColorMatrix, Group, Image as SkImage, LinearGradient, Rect, useImage, vec } from '@shopify/react-native-skia';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,14 +27,20 @@ export function PhotoScreen({ entries, index, onBack, onDelete }: Props) {
   const { width } = useWindowDimensions();
   const [page, setPage] = useState(index);
   const current = entries[page] ?? entries[0];
+  const pager = useRef<ScrollViewInstance>(null);
+
+  // contentOffset is iOS-only, so jump to the opened photo by hand.
+  useEffect(() => {
+    if (index > 0) requestAnimationFrame(() => pager.current?.scrollTo({ x: index * width, animated: false }));
+  }, []);
 
   return (
     <View style={styles.root}>
       <ScrollView
+        ref={pager}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        contentOffset={{ x: index * width, y: 0 }}
         onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
       >
         {entries.map((e) => (
