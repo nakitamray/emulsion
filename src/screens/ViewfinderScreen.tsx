@@ -55,6 +55,7 @@ export function ViewfinderScreen({ window, onCaptured }: Props) {
   const [permission, setPermission] = useState<'unknown' | 'granted' | 'denied'>('unknown');
   const [rollOpen, setRollOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [cameraState, setCameraState] = useState<'starting' | 'ready' | string>('starting');
 
   const { roll, frame, of } = useMemo(() => rollAndFrame(), []);
   const meter = useMemo(() => guessStockFromSwatches(colors), [colors.join()]);
@@ -100,12 +101,21 @@ export function ViewfinderScreen({ window, onCaptured }: Props) {
             style={StyleSheet.absoluteFill}
             facing={facing}
             active={!rollOpen}
+            onReady={() => setCameraState('ready')}
+            onError={(e) => setCameraState(e.nativeEvent.message)}
             onPalette={(e) => setColors(e.nativeEvent.colors)}
           />
         ) : (
           <View style={styles.noCamera}>
             <Text style={styles.hudText}>
               {permission === 'denied' ? 'CAMERA ACCESS IS OFF · OPEN SETTINGS' : 'LOADING FILM…'}
+            </Text>
+          </View>
+        )}
+        {permission === 'granted' && cameraState !== 'ready' && (
+          <View style={[StyleSheet.absoluteFill, styles.noCamera]} pointerEvents="none">
+            <Text style={[styles.hudText, { textAlign: 'center', paddingHorizontal: 24 }]}>
+              {cameraState === 'starting' ? 'LOADING FILM…' : `CAMERA JAMMED · ${cameraState.toUpperCase()}`}
             </Text>
           </View>
         )}

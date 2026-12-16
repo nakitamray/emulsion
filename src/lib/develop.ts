@@ -30,7 +30,8 @@ export function formatOptics(o: Optics): string {
 
 async function lookUpPlace(): Promise<string | null> {
   try {
-    const perm = await Location.getForegroundPermissionsAsync();
+    let perm = await Location.getForegroundPermissionsAsync();
+    if (!perm.granted && perm.canAskAgain) perm = await Location.requestForegroundPermissionsAsync();
     if (!perm.granted) return null;
     const pos = (await Location.getLastKnownPositionAsync()) ?? (await Location.getCurrentPositionAsync());
     if (!pos) return null;
