@@ -194,3 +194,22 @@ describe('grades', () => {
     expect(applyMatrix(NEGATIVE, [255, 255, 255])[0]).toBeLessThan(30);
   });
 });
+
+import { bookCloth, paperTint } from '../src/color/cloth';
+
+describe('book cloth', () => {
+  it('dyes the most colourful swatch down to foil depth', () => {
+    const cloth = bookCloth(['#EEEEEE', '#C0392B', '#333333', '#777777']);
+    const [L, a] = rgbToLab(hexToRgb(cloth));
+    expect(L).toBeGreaterThanOrEqual(19);
+    expect(L).toBeLessThanOrEqual(41);
+    expect(a).toBeGreaterThan(20);
+  });
+  it('keeps monochrome rolls grey', () => {
+    const [, a, b] = rgbToLab(hexToRgb(bookCloth(['#8E8E8A', '#D9D8D2', '#3B3B39', '#1A1A19'])));
+    expect(Math.hypot(a, b)).toBeLessThan(4);
+  });
+  it('gives a light paper tint', () => {
+    expect(rgbToLab(hexToRgb(paperTint(['#B5653A', '#E8C48A', '#5A3A28', '#2E2621'])))[0]).toBeGreaterThan(80);
+  });
+});
