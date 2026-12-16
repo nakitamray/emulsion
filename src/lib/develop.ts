@@ -1,8 +1,8 @@
 import * as Location from 'expo-location';
 
 import { cutSubject, type CapturedFrame, type CutResult, type Optics } from '../../modules/emulsion-optics';
-import { extractSwatches, matchFilmStock, type FilmStock } from '../color';
-import { readDownsampled } from './pixels';
+import { extractSwatches, matchFilmStock, smear, type FilmStock, type Smear } from '../color';
+import { readDownsampled, readPixels } from './pixels';
 
 export interface DevelopedFrame {
   cutoutUri: string | null;
@@ -12,6 +12,8 @@ export interface DevelopedFrame {
   /** Four hex stripes, dominant first. Taken from the cutout when there is one. */
   swatches: string[];
   stock: FilmStock;
+  /** The whole frame smeared into a grid of its own colours: paints its strata band and ring. */
+  smear: Smear;
   optics: Optics;
   takenAt: number;
   place: string | null;
@@ -21,13 +23,25 @@ export interface DevelopedFrame {
   timings: Record<string, number>;
 }
 
-/** "28MM · f/1.8 · ISO 400" — whatever parts we actually know. */
+/** "28mm · f/1.8 · iso 400" — whatever parts we actually know. */
 export function formatOptics(o: Optics): string {
   const parts: string[] = [];
-  if (o.focalLength35mm) parts.push(`${o.focalLength35mm}MM`);
+  if (o.focalLength35mm) parts.push(`${o.focalLength35mm}mm`);
   if (o.aperture) parts.push(`f/${o.aperture.toFixed(1).replace(/\.0$/, '')}`);
-  if (o.iso) parts.push(`ISO ${o.iso}`);
+  if (o.iso) parts.push(`iso ${o.iso}`);
   return parts.join(' · ');
+}
+
+/** The colour half of developing: swatches, film match and smear for one photo. */
+export async function readColours(frameUri: string, subjectUri: string | null = null) {
+  const [framePx, subjectPx] = await Promise.all([
+    readPixels(frameUri, 96),
+    subjectUri ? readDownsampled(subjectUri) : Promise.resolve(null),
+  ]);
+  const swatches = extractSwatches(subjectPx ?? framePx.data).map((s) => s.hex);
+  // Mood comes from the whole frame: the light in the room matters more than the object.
+  const { stock } = matchFilmStock(framePx.data);
+  return { swatches, stock, smear: smear(framePx.data, framePx.width, framePx.height) };
 }
 
 async function lookUpPlace(): Promise<string | null> {
@@ -42,7 +56,7 @@ async function lookUpPlace(): Promise<string | null> {
     if (!hit) return null;
     const venue = hit.name && hit.name !== hit.streetNumber ? hit.name : hit.street;
     const area = hit.district ?? hit.city ?? hit.subregion;
-    return [venue, area].filter(Boolean).join(' · ').toUpperCase() || null;
+    return [venue, area].filter(Boolean).join(', ').toLowerCase() || null;
   } catch {
     return null;
   }
@@ -55,13 +69,7 @@ export async function develop(frame: CapturedFrame): Promise<DevelopedFrame> {
   const cut = await cutSubject(frame.uri);
   const t1 = Date.now();
 
-  const [subjectPx, framePx] = await Promise.all([
-    readDownsampled(cut.cutoutUri ?? cut.frameUri),
-    cut.cutoutUri ? readDownsampled(cut.frameUri) : Promise.resolve(null),
-  ]);
-  const swatches = extractSwatches(subjectPx).map((s) => s.hex);
-  // Mood comes from the whole frame: the light in the room matters more than the object.
-  const { stock } = matchFilmStock(framePx ?? subjectPx);
+  const { swatches, stock, smear: smeared } = await readColours(cut.frameUri, cut.cutoutUri);
   const t2 = Date.now();
 
   const place = await placePromise;
@@ -73,6 +81,7 @@ export async function develop(frame: CapturedFrame): Promise<DevelopedFrame> {
     cutNote: cut.note ?? null,
     swatches,
     stock,
+    smear: smeared,
     optics: frame.optics,
     takenAt: frame.takenAt,
     place,

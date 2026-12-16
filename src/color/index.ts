@@ -3,4 +3,4 @@ export * from './swatch';
 export * from './filmStock';
 export * from './grade';
 export * from './films';
-export * from './cloth';
+export * from './smear';

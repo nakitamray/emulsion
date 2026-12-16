@@ -2,21 +2,31 @@
 
 A daily photo ritual for a small circle of friends — no captions, no comments, no feed.
 
-Once a day everyone in a shelf gets the same notification: **SHUTTER OPEN**. You take one photo. The phone lifts the subject out of the frame, pulls a four-stripe colour swatch from it, matches it to a classic film stock, and binds it as a book spine on a shared bookshelf next to your friends' frames from the same day.
+Once a day everyone in your circle gets the same notification: **shutter open**. You take one photo. The phone reads its colours, matches it to a classic film stock, and lays it down as the newest layer of your group's month.
 
-![Viewfinder → darkroom → slide mount](docs/develop-sequence.png)
+The app is black. The only colour on screen comes from photos someone took.
+
+![Developing: the photo arrives as a smear of its own colours and settles into focus](docs/develop-sequence.png)
 
 ## What's built so far
 
-**Viewfinder.** A full-bleed CameraX viewfinder with rangefinder crop marks. A live colour barometer under the frame shows the four stripes you're about to bind before you press the shutter, and the meter reads which film stock the scene looks like. Roll = month, frame = day (`ROLL 12 · FR 16/31`). The shutter half-presses with a light tick and fires with a focal-plane curtain sweep. *Today's roll* opens a strip of 35mm film with every photo you've taken since midnight, if you'd rather pull one from your camera roll.
+**Camera.** Full screen, nothing else. The four colours of whatever you're pointing at glow as light streaks along the bottom and shift as you move. The shutter is a thin ring. **Roll** opens your camera roll from the last month; a photo goes on the day it was taken, so you can fill in a day you missed.
 
-**Darkroom.** After the shutter the screen goes dark under a red safelight and the print sits in the tray as an orange-masked colour negative. When processing finishes it develops to positive, the room lights come up to paper white, and the subject lifts off the print onto a backlit slide mount. The swatch drops in underneath.
+**Developing.** The photo arrives as a sideways smear of its own colours and settles into focus from the middle out, while its four colours are found one at a time underneath.
 
-**Film.** Thirteen stocks to load, from Portra 400 and Gold 200 to Velvia, CineStill 800T, Lomochrome Purple, HP5 and Tri-X. The meter suggests one; tap any canister to load another. By default the stock is only a label — flip **DEVELOPED** on and the look is applied (and remembered for next time).
+**Film.** Thirteen stocks, from Portra 400 and Gold 200 to Velvia, CineStill 800T, Lomochrome Purple, HP5 and Tri-X, as one quiet line of names. The meter's suggestion has a dot. By default the stock is only a label; **graded** applies the look and is remembered for next time. Behind it all, the room glows in the photo's own colours.
 
-**Tuning.** Drag on the print to finish it: drag ↕ to choose a control (strength, grain, fade, vignette, warmth), drag ↔ to change it. Nothing is baked in — the stock and finish are stored with the entry and applied when it's drawn.
+**Tuning.** Drag on the photo to finish it: drag ↕ to choose a control (strength, grain, fade, vignette, warmth), drag ↔ to change it. Nothing is baked in; the stock and finish are stored with the photo and applied when it's drawn.
 
-![Film picker and tuning](docs/film-picker.png)
+**Home: rings, strata, year.** The same days three ways.
+
+- **Rings** — this month as a long exposure. Every day is a ring around the centre, oldest inside, today outermost, coloured by that day's photos smeared all the way round. A missed day leaves a gap; today is a dotted outline until someone shoots.
+- **Strata** — every day as a layer, newest on top: everyone's photos smeared sideways into one band.
+- **Year** — the whole year as a core sample, a hairline of colour for every day.
+
+Pinch apart to go from rings into strata, pinch together to step out to the year. Tap any ring, layer or line to open that day.
+
+**A photo.** Fills the top of the screen and fades into black, with one line of place and time, one of film and optics, and its four colours.
 
 ## How it works
 
@@ -24,13 +34,15 @@ Once a day everyone in a shelf gets the same notification: **SHUTTER OPEN**. You
 | --- | --- | --- |
 | Camera + live palette | `modules/emulsion-optics` (Kotlin) | CameraX preview + capture; an `ImageAnalysis` pass samples a 28×28 grid of each frame and runs a warm-started k-means in Lab space so the stripes don't flicker |
 | Subject cutout | `modules/emulsion-optics` (Kotlin) | ML Kit subject segmentation, on-device; trimmed to the subject's bounding box and saved as transparent WebP |
+| Smear | `src/color/smear.ts` | Each photo becomes a 32×8 grid of its own colours, each cell a weighted average of the pixels under it (saturated mid-tones count most). The grid paints its strata layer; its columns wrap around its ring and fill its line in the year |
 | Swatch | `src/color/swatch.ts` | 64×64 downsample → CIELAB → weighted k-means (k = 4). Weights favour saturated mid-tones so a white wall doesn't win |
 | Film stock match | `src/color/filmStock.ts` | Reads warmth, saturation, contrast and darkness of the whole frame |
 | Looks | `src/color/films.ts` | Each stock is a 4×5 colour matrix plus default grain / fade / vignette / warmth. Grain is a Skia runtime shader |
-| Darkroom animation | `src/screens/DevelopScreen.tsx` | Skia canvas driven by Reanimated shared values: negative → positive matrix, safelight → room light, print → slide mount |
+| Developing | `src/screens/DevelopScreen.tsx` | Skia canvas driven by Reanimated shared values: a directional blur that eases to zero while a radial mask brings focus out from the centre |
+| Rings, strata, year | `src/render/` | Skia: sweep gradients for the rings, the smear grid drawn stretched and blurred sideways for the layers |
 | Backend | `supabase/migrations` | Postgres + row-level security. One entry per person per day, visible on every shelf they share with you |
 
-The palette and film-matching code is plain TypeScript with unit tests (`npm test`).
+The palette, smear and film-matching code is plain TypeScript with unit tests (`npm test`).
 
 ## Running it
 
@@ -56,7 +68,7 @@ The APK lands in `android/app/build/outputs/apk/release/`.
 npm run web
 ```
 
-Add `?scene=develop` to the URL to jump straight to the darkroom.
+Add `?scene=develop` to the URL to jump straight to developing, or `?mode=strata` / `?mode=year` for the other home views.
 
 ## Database
 
@@ -72,13 +84,12 @@ Visibility is a single rule: you can see an entry if you share a shelf with its 
 
 ## Roadmap
 
-- [x] Viewfinder, live barometer, capture, today's roll
-- [x] On-device cutout, swatch, film stock matching
-- [x] Darkroom develop sequence
-- [x] Film picker + tuning gesture
+- [x] Camera with live colour streaks, capture, roll
+- [x] On-device cutout, swatch, smear, film stock matching
+- [x] Developing sequence, film choice, tuning gesture
+- [x] Home: rings, strata and year, with pinch between them
 - [x] Schema + row-level security
-- [ ] Sign-in and shelves (create / join by code)
-- [ ] The bookshelf: linen spines, haptic scrubbing, lightbox view
-- [ ] Opening a volume: slide mount + loupe, perforated ticket you tear off
+- [ ] Sign-in and circles (create / join by code), so friends' photos join your rings
+- [ ] Keeping a friend's photo (hold to keep) and the wall of kept photos
 - [ ] Daily shutter call notifications
-- [ ] Monthly monograph + story export
+- [ ] Month and year export as a poster or short video

@@ -11,7 +11,7 @@ import { color, type } from '../theme/tokens';
 export type TuneParams = { [K in keyof Finish]: SharedValue<number> };
 
 const KEYS = ['strength', 'grain', 'fade', 'vignette', 'warmth'] as const;
-const LABELS = ['STRENGTH', 'GRAIN', 'FADE', 'VIGNETTE', 'WARMTH'];
+const LABELS = ['strength', 'grain', 'fade', 'vignette', 'warmth'];
 const ROW = 34;
 
 export interface HudState {
@@ -161,24 +161,25 @@ export function TuneHud({ state }: { state: HudState }) {
 }
 
 const styles = StyleSheet.create({
-  adjustWrap: { position: 'absolute', top: 26, left: 0, right: 0, alignItems: 'center' },
+  adjustWrap: { position: 'absolute', top: 18, left: 0, right: 0, alignItems: 'center' },
   pill: {
     flexDirection: 'row',
     gap: 14,
-    backgroundColor: 'rgba(22,22,22,0.86)',
+    backgroundColor: 'rgba(0,0,0,0.62)',
     paddingHorizontal: 14,
     paddingVertical: 7,
+    borderRadius: 2,
   },
-  pillLabel: { ...type.label, color: color.paperStock },
-  pillValue: { ...type.label, color: '#F3C27A', minWidth: 30, textAlign: 'right' },
-  track: { width: 150, height: 2, backgroundColor: 'rgba(22,22,22,0.25)', marginTop: 6 },
-  trackFill: { position: 'absolute', top: 0, bottom: 0, backgroundColor: color.inkCarbon },
-  trackZero: { position: 'absolute', left: '50%', top: -3, width: 1, height: 8, backgroundColor: color.inkCarbon },
+  pillLabel: { ...type.small },
+  pillValue: { ...type.small, minWidth: 30, textAlign: 'right', opacity: 0.6 },
+  track: { width: 150, height: 1, backgroundColor: 'rgba(239,233,223,0.2)', marginTop: 8 },
+  trackFill: { position: 'absolute', top: 0, bottom: 0, backgroundColor: color.ink },
+  trackZero: { position: 'absolute', left: '50%', top: -3, width: 1, height: 7, backgroundColor: color.ink },
   menuWrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  menu: { backgroundColor: 'rgba(22,22,22,0.86)', paddingVertical: 6, width: 190 },
+  menu: { backgroundColor: 'rgba(0,0,0,0.66)', paddingVertical: 6, width: 180, borderRadius: 2 },
   menuRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 14, height: ROW, alignItems: 'center' },
-  menuRowOn: { backgroundColor: color.paperStock },
-  menuLabel: { ...type.label, color: color.paperStock },
-  menuValue: { ...type.label, color: color.bodyMuted },
-  menuTextOn: { color: color.inkCarbon },
+  menuRowOn: { backgroundColor: 'rgba(239,233,223,0.1)' },
+  menuLabel: { ...type.small, opacity: 0.5 },
+  menuValue: { ...type.small, opacity: 0.4 },
+  menuTextOn: { opacity: 1 },
 });
