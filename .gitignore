@@ -2,8 +2,8 @@ node_modules/
 .expo/
 dist/
 web-build/
-android/
-ios/
+/android/
+/ios/
 *.apk
 *.aab
 *.jks
@@ -15,3 +15,6 @@ npm-debug.*
 .DS_Store
 coverage/
 public/canvaskit.wasm
+modules/*/android/build/
+modules/*/android/.gradle/
+.cxx/

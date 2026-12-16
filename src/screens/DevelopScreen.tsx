@@ -313,6 +313,11 @@ export function DevelopScreen({ frame, onReshoot, onBind }: Props) {
             {stamp(result.takenAt)}
             {formatOptics(result.optics) ? ` · ${formatOptics(result.optics)}` : ''} · {result.place ?? 'UNLISTED'}
           </Animated.Text>
+          {result.cutNote ? (
+            <Text style={[styles.meta, { width: printW }]} numberOfLines={2}>
+              FULL FRAME · {result.cutNote.toUpperCase()}
+            </Text>
+          ) : null}
           <Animated.View entering={FadeIn.delay(2400)} style={styles.pickerWrap}>
             <FilmPicker value={stockId} suggested={result.stock.id} onChange={(id) => loadStock(id, false)} />
             <Text style={styles.hint}>DRAG THE PRINT ↕ TO CHOOSE · ↔ TO ADJUST</Text>

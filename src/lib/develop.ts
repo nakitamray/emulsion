@@ -15,6 +15,8 @@ export interface DevelopedFrame {
   optics: Optics;
   takenAt: number;
   place: string | null;
+  /** Why the subject wasn't cut out, when the cutter fell back to the full frame. */
+  cutNote: string | null;
   /** How long each stage took, in ms. Kept around to watch the 1.5s budget. */
   timings: Record<string, number>;
 }
@@ -68,6 +70,7 @@ export async function develop(frame: CapturedFrame): Promise<DevelopedFrame> {
     cutoutUri: cut.cutoutUri,
     frameUri: cut.frameUri,
     box: cut.box,
+    cutNote: cut.note ?? null,
     swatches,
     stock,
     optics: frame.optics,

@@ -26,6 +26,8 @@ export interface CutResult {
   coverage: number;
   /** Where the cutout sat in the frame, as fractions (0..1) of the frame size. */
   box: { x: number; y: number; width: number; height: number } | null;
+  /** Set when the cut was skipped and the full frame stands in for it. */
+  note?: string | null;
 }
 
 export interface PermissionResponse {
